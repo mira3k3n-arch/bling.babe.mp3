@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ff2a9d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bling Babe" />
+  <title>Bling Babe — Y2K Offline MP3 Player</title>
+  <style>
+    :root {
+      --accent: #ff2a9d;
+      --accent-soft: #ff85c8;
+      --cyan: #6ef3ff;
+      --lavender: #c7b8ff;
+      --card-bg: linear-gradient(145deg, rgba(168, 245, 255, 0.88), rgba(203, 184, 255, 0.9));
+      --panel-bg: rgba(18, 16, 30, 0.88);
+      --text-main: #ffffff;
+      --text-dark: #19122b;
+      --border-y2k: rgba(255, 255, 255, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Trebuchet MS', 'Segoe UI', Tahoma, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, #2a184a, #0e0b1a 60%, #1d1035);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* AIM Window Shell */
+    .window-shell {
+      width: 100%;
+      max-width: 1120px;
+      border-radius: 18px;
+      border: 2px solid var(--border-y2k);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 25px rgba(255, 42, 157, 0.3);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+      background: rgba(16, 13, 28, 0.8);
+      position: relative;
+    }
+
+    .aim-titlebar {
+      background: linear-gradient(90deg, #1b3fa8, #6d28d9, var(--accent));
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid rgba(255,255,255,0.4);
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .aim-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+    }
+
+    .buddy-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: #ffd83b;
+      color: #19122b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25);
+    }
+
+    .aim-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.5);
+      color: #fff;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pill-btn:hover { background: var(--accent); border-color: #fff; transform: translateY(-1px); }
+
+    /* Auth Screen */
+    .auth-box {
+      padding: 40px 24px;
+      max-width: 400px;
+      margin: 30px auto;
+      background: var(--card-bg);
+      color: var(--text-dark);
+      border-radius: 18px;
+      border: 2px solid #fff;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    .auth-box h1 { font-size: 28px; margin-bottom: 4px; letter-spacing: 1px; color: #19122b; }
+    .auth-box p { font-size: 13px; margin-bottom: 18px; opacity: 0.85; }
+    .auth-box input {
+      width: 100%;
+      padding: 11px 14px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 2px solid rgba(25,18,43,0.2);
+      font-size: 14px;
+      outline: none;
+    }
+    .auth-box input:focus { border-color: var(--accent); }
+    .primary-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 42, 157, 0.45);
+    }
+    .primary-btn:hover { filter: brightness(1.08); }
+    .saved-profiles { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+
+    /* Split App Workspace */
+    .app-grid {
+      display: grid;
+      grid-template-columns: 370px 1fr;
+      min-height: 615px;
+      position: relative;
+    }
+
+    @media (max-width: 840px) {
+      .app-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Sticker Layer */
+    #stickerLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+
+    .placed-sticker {
+      position: absolute;
+      pointer-events: auto;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45));
+      transition: transform 0.08s;
+    }
+    .placed-sticker:active { cursor: grabbing; transform: scale(1.06); }
+    .placed-sticker img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      pointer-events: none;
+      display: block;
+    }
+    .placed-sticker .emoji-sticker {
+      font-size: 46px;
+      line-height: 1;
+      display: block;
+    }
+    .sticker-del {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ff2a9d;
+      color: #fff;
+      border: 1px solid #fff;
+      font-size: 10px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .placed-sticker:hover .sticker-del { display: flex; }
+
+    /* Left Y2K Player Card */
+    .player-side {
+      padding: 20px;
+      background: var(--card-bg);
+      background-size: cover;
+      background-position: center;
+      color: var(--text-dark);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 2px solid rgba(255,255,255,0.5);
+      position: relative;
+    }
+
+    .player-overlay {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1.5px solid rgba(255,255,255,0.8);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      justify-content: space-between;
+    }
+
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      background: rgba(25, 18, 43, 0.1);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .on-air {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #b80066;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .away-msg {
+      margin-top: 8px;
+      font-size: 12px;
+      font-style: italic;
+      background: rgba(255,255,255,0.65);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+      word-break: break-word;
+    }
+
+    /* Stationary CD-R Disc */
+    .disc-stage {
+      margin: 18px auto;
+      width: 225px;
+      height: 225px;
+      border-radius: 50%;
+      position: relative;
+      background: conic-gradient(from 35deg, #ff7ce5, #7df9ff, #ffffff, #c084fc, #ff7ce5);
+      padding: 8px;
+      box-shadow: 0 12px 28px rgba(25, 18, 43, 0.35), inset 0 0 15px rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .disc-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      position: relative;
+      background: radial-gradient(circle, #2a1b4e 25%, #110b22 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .disc-inner img, .disc-inner video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .disc-hole {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      border: 4px solid rgba(25, 18, 43, 0.35);
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.4);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .track-meta { text-align: center; margin-bottom: 10px; }
+    .track-meta h2 { font-size: 19px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-meta p { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+
+    /* Scrub & Controls */
+    .scrub-wrap { margin: 8px 0 12px; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: bold;
+      margin-top: 2px;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .ctrl-btn {
+      background: rgba(255,255,255,0.75);
+      border: 1.5px solid #fff;
+      color: var(--text-dark);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.15s;
+    }
+    .ctrl-btn.active { background: var(--accent); color: #fff; }
+    .ctrl-btn.play-main {
+      width: 50px;
+      height: 50px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 18px;
+      box-shadow: 0 5px 15px rgba(255, 42, 157, 0.5);
+    }
+
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    /* Right Spotify-Style Library */
+    .library-side {
+      padding: 20px;
+      background: var(--panel-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lib-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lib-header h3 { font-size: 20px; letter-spacing: 0.5px; }
+
+    .add-song-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 42, 157, 0.4);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tag-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: bold;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      cursor: pointer;
+    }
+    .tag-pill.active { background: var(--accent); border-color: var(--accent); }
+
+    .track-list {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 410px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .track-row {
+      display: grid;
+      grid-template-columns: 28px 42px 1fr auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .track-row:hover { background: rgba(255,255,255,0.12); }
+    .track-row.playing {
+      background: rgba(255, 42, 157, 0.22);
+      border: 1px solid rgba(255, 42, 157, 0.6);
+    }
+
+    /* CD-R Shredder Animation */
+    .shredding {
+      animation: cdrShred 0.65s forwards ease-in;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 42, 157, 0.45) 0px,
+        rgba(255, 42, 157, 0.45) 6px,
+        transparent 6px,
+        transparent 12px
+      ) !important;
+      pointer-events: none;
+    }
+    @keyframes cdrShred {
+      0% { transform: scaleY(1) skewX(0deg); opacity: 1; filter: brightness(1.4); }
+      45% { transform: scaleY(0.75) skewX(8deg); opacity: 0.85; }
+      100% { transform: translateY(28px) scaleY(0.05); opacity: 0; }
+    }
+
+    .mini-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--cyan), var(--accent));
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+    .mini-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    .row-info { overflow: hidden; }
+    .row-title { font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-sub { font-size: 12px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .genre-badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      text-transform: uppercase;
+    }
+
+    .row-actions button {
+      background: none;
+      border: none;
+      color: #fff;
+      opacity: 0.8;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 4px 6px;
+    }
+    .row-actions button:hover { opacity: 1; color: var(--accent-soft); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 18, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #1b1630;
+      border: 2px solid var(--border-y2k);
+      border-radius: 16px;
+      padding: 20px;
+      color: #fff;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-card h3 { margin-bottom: 12px; color: var(--accent-soft); }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; opacity: 0.9; }
+    .field input[type="text"], .field input[type="color"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 13px;
+    }
+    .field input[type="file"] { font-size: 12px; width: 100%; }
+    .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sticker-pick {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 26px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .sticker-pick:hover { background: var(--accent); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="window-shell" id="windowShell">
+  <!-- AIM Top Window Bar -->
+  <div class="aim-titlebar">
+    <div class="aim-brand">
+      <span class="buddy-icon">🏃</span>
+      <span id="topWindowTitle">BLING_BABE.EXE — Offline Y2K MP3 Player</span>
+    </div>
+    <div class="aim-actions" id="topUserControls" style="display:none;">
+      <span id="signedInBadge" style="font-size:12px;"></span>
+      <button class="pill-btn" onclick="openStickerModal()">✨ Stickers</button>
+      <button class="pill-btn" onclick="openSkinModal()">🎨 Skin</button>
+      <button class="pill-btn" onclick="signOut()">🚪 Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Sign In / Create Account Screen -->
+  <div id="authView" class="auth-box">
+    <h1>✨ Bling Babe ✨</h1>
+    <p>Sign in to your private offline CD-R crate & custom Y2K skin</p>
+    <input type="text" id="authUser" placeholder="Screen Name (e.g. cyber_angel)" />
+    <input type="password" id="authPass" placeholder="Password or PIN" />
+    <button class="primary-btn" onclick="handleAuth()">Sign In / Create Account</button>
+    <div id="savedProfiles" class="saved-profiles"></div>
+  </div>
+
+  <!-- Main App View -->
+  <div id="appView" class="app-grid hidden">
+    <!-- Draggable Stickers Overlay -->
+    <div id="stickerLayer"></div>
+
+    <!-- Left MP3 Player -->
+    <div class="player-side" id="playerCard">
+      <div class="player-overlay">
+        <div>
+          <div class="status-strip">
+            <span id="playerHeaderLabel">NOW PLAYING</span>
+            <span class="on-air"><span class="dot"></span> <span id="onAirLabel">ON AIR</span></span>
+          </div>
+          <div class="away-msg" id="awayMessageDisplay">💬 Away: vibing offline in my bling era ✨</div>
+        </div>
+
+        <div class="disc-stage">
+          <div class="disc-inner" id="discMediaContainer">
+            <span style="font-size:44px;">💿</span>
+          </div>
+          <div class="disc-hole"></div>
+        </div>
+
+        <div>
+          <div class="track-meta">
+            <h2 id="currentTitle">No CD-R Loaded</h2>
+            <p id="currentArtist">Click "+ ADD SONG" to burn a track</p>
+          </div>
+
+          <div class="scrub-wrap">
+            <input type="range" id="seekBar" value="0" min="0" max="100" step="0.1" />
+            <div class="time-row">
+              <span id="timeCurrent">0:00</span>
+              <span id="timeTotal">0:00</span>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button class="ctrl-btn" id="shuffleBtn" title="Shuffle" onclick="toggleShuffle()">🔀</button>
+            <button class="ctrl-btn" title="Previous" onclick="prevTrack()">⏮</button>
+            <button class="ctrl-btn play-main" id="playPauseBtn" title="Play/Pause" onclick="togglePlay()">▶</button>
+            <button class="ctrl-btn" title="Next" onclick="nextTrack()">⏭</button>
+            <button class="ctrl-btn" id="repeatBtn" title="Repeat" onclick="toggleRepeat()">🔁</button>
+          </div>
+
+          <div class="vol-row">
+            <span>🔊</span>
+            <input type="range" id="volBar" min="0" max="1" step="0.02" value="0.9" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Spotify-Style Crate -->
+    <div class="library-side">
+      <div class="lib-header">
+        <h3 id="crateHeading">BLING BABE CRATE</h3>
+        <button class="add-song-btn" onclick="openSongModal()">+ ADD SONG</button>
+      </div>
+
+      <input type="text" class="search-input" id="searchInput" placeholder="Search CD-Rs, artists, or tags..." oninput="renderTracks()" />
+      <div class="filter-pills" id="filterPills"></div>
+      <div class="track-list" id="trackList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Song Modal -->
+<div class="modal-backdrop" id="songModal">
+  <div class="modal-card">
+    <h3 id="songModalTitle">Burn CD-R to Bling Babe</h3>
+    <input type="hidden" id="editSongId" />
+    <div class="field">
+      <label>Audio File (.mp3, .wav, .m4a, .ogg) *</label>
+      <input type="file" id="songAudioFile" accept="audio/*" />
+    </div>
+    <div class="field">
+      <label>Song Title</label>
+      <input type="text" id="songTitleInput" placeholder="Leave blank to use file name" />
+    </div>
+    <div class="field">
+      <label>Artist</label>
+      <input type="text" id="songArtistInput" placeholder="Artist name" />
+    </div>
+    <div class="field">
+      <label>Genre / Tag</label>
+      <input type="text" id="songGenreInput" placeholder="POP, Y2K, R&B..." value="Y2K" />
+    </div>
+    <div class="field">
+      <label>CD-R Disc Visual (Image, GIF, or Muted Lyrics Video .mp4/.webm)</label>
+      <input type="file" id="songDiscFile" accept="image/*,video/mp4,video/webm" />
+    </div>
+    <div class="modal-footer">
+      <button class="pill-btn" onclick="closeModal('songModal')">Cancel</button>
+      <button class="add-song-btn" onclick="saveSong()">Save Offline</button>
+    </div>
+  </div>
+</div>
+
+<!-- Y2K Sticker Deck Modal -->
+<div class="modal-backdrop" id="stickerModal">
+  <div class="modal-card">
+    <h3>✨ Y2K Sticker Deck</h3>
+    <p style="font-size:12px; opacity:0.8; margin-bottom:10px;">Tap a sticker to drop it onto your player, then drag it anywhere! Hover a sticker to remove it.</p>
+    <div class="sticker-grid" id="builtInStickers"></div>
+    <div class="field">
+      <label>Or Upload Custom Sticker Image / PNG / GIF from Device</label>
+      <input type="file" id="customStickerFile" accept="image/*" onchange="addCustomSticker(event)" />
+    </div>
+    <div class="modal-footer">
+      <button class="pill-btn" onclick="clearAllStickers()">Clear All Stickers</button>
+      <button class="add-song-btn" onclick="closeModal('stickerModal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Customize Skin Modal -->
+<div class="modal-backdrop" id="skinModal">
+  <div class="modal-card">
+    <h3>🎨 Customize Bling Babe Skin</h3>
+    <div class="field">
+      <label>Top Window Title</label>
+      <input type="text" id="skinWindowTitle" />
+    </div>
+    <div class="field">
+      <label>Player Status Label (e.g. NOW PLAYING)</label>
+      <input type="text" id="skinHeaderLabel" />
+    </div>
+    <div class="field">
+      <label>AIM Away / Status Message</label>
+      <input type="text" id="skinAwayMsg" />
+    </div>
+    <div class="field">
+      <label>Crate Title</label>
+      <input type="text" id="skinCrateTitle" />
+    </div>
+    <div class="field">
+      <label>Accent Color</label>
+      <input type="color" id="skinAccentColor" value="#ff2a9d" />
+    </div>
+    <div class="field">
+      <label>Custom App Background Image (from device)</label>
+      <input type="file" id="skinBgFile" accept="image/*" />
+    </div>
+    <div class="field">
+      <label>Custom Player Card Image (from device)</label>
+      <input type="file" id="skinCardFile" accept="image/*" />
+    </div>
+    <div class="modal-footer">
+      <button class="pill-btn" onclick="resetSkinMedia()">Reset Images</button>
+      <button class="pill-btn" onclick="closeModal('skinModal')">Cancel</button>
+      <button class="add-song-btn" onclick="saveSkin()">Apply & Save</button>
+    </div>
+  </div>
+</div>
+
+<audio id="audioPlayer"></audio>
+
+<script>
+  const DB_NAME = 'BlingBabeOfflineDB_v2';
+  const DB_VER = 1;
+  let db;
+
+  function initDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains('songs')) database.createObjectStore('songs', { keyPath: 'id' });
+        if (!database.objectStoreNames.contains('skins')) database.createObjectStore('skins', { keyPath: 'username' });
+        if (!database.objectStoreNames.contains('stickers')) database.createObjectStore('stickers', { keyPath: 'id' });
+      };
+      req.onsuccess = () => { db = req.result; resolve(db); };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function dbPut(store, data) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(data);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function dbGet(store, key) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function dbGetAll(store) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function dbDelete(store, key) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  // App State
+  let currentUser = null;
+  let userTracks = [];
+  let currentIndex = -1;
+  let activeGenre = 'ALL';
+  let isShuffle = false;
+  let isRepeat = false;
+  let activeAudioURL = null;
+  let activeDiscURL = null;
+
+  const audio = document.getElementById('audioPlayer');
+  const discContainer = document.getElementById('discMediaContainer');
+
+  // Account System
+  function getAccounts() {
+    return JSON.parse(localStorage.getItem('bb_accounts') || '{}');
+  }
+
+  function renderSavedProfiles() {
+    const accounts = getAccounts();
+    const wrap = document.getElementById('savedProfiles');
+    wrap.innerHTML = '';
+    Object.keys(accounts).forEach(u => {
+      const btn = document.createElement('button');
+      btn.className = 'pill-btn';
+      btn.style.color = '#19122b';
+      btn.style.borderColor = '#19122b';
+      btn.textContent = '👤 ' + u;
+      btn.onclick = () => { document.getElementById('authUser').value = u; };
+      wrap.appendChild(btn);
+    });
+  }
+
+  async function handleAuth() {
+    const user = document.getElementById('authUser').value.trim();
+    const pass = document.getElementById('authPass').value.trim();
+    if (!user || !pass) return alert('Enter both a Screen Name and Password/PIN.');
+
+    const accounts = getAccounts();
+    if (accounts[user] && accounts[user] !== pass) {
+      return alert('Incorrect password for ' + user);
+    }
+    accounts[user] = pass;
+    localStorage.setItem('bb_accounts', JSON.stringify(accounts));
+    localStorage.setItem('bb_session', user);
+    await loadUserSession(user);
+  }
+
+  async function loadUserSession(user) {
+    currentUser = user;
+    document.getElementById('authView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('topUserControls').style.display = 'flex';
+    document.getElementById('signedInBadge').textContent = '👤 ' + user;
+
+    await applySavedSkin();
+    await loadUserTracks();
+    await renderStickers();
+  }
+
+  function signOut() {
+    audio.pause();
+    currentUser = null;
+    currentIndex = -1;
+    localStorage.removeItem('bb_session');
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('topUserControls').style.display = 'none';
+    document.getElementById('authView').classList.remove('hidden');
+    renderSavedProfiles();
+  }
+
+  // Tracks & CD-R Shredding
+  async function loadUserTracks() {
+    const all = await dbGetAll('songs');
+    userTracks = all.filter(t => t.username === currentUser);
+    renderFilterPills();
+    renderTracks();
+  }
+
+  function renderFilterPills() {
+    const genres = ['ALL', ...new Set(userTracks.map(t => (t.genre || 'Y2K').toUpperCase()))];
+    const container = document.getElementById('filterPills');
+    container.innerHTML = '';
+    genres.forEach(g => {
+      const btn = document.createElement('button');
+      btn.className = 'tag-pill' + (activeGenre === g ? ' active' : '');
+      btn.textContent = g;
+      btn.onclick = () => { activeGenre = g; renderFilterPills(); renderTracks(); };
+      container.appendChild(btn);
+    });
+  }
+
+  function renderTracks() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const list = document.getElementById('trackList');
+    list.innerHTML = '';
+
+    const filtered = userTracks.filter(t => {
+      const matchGenre = activeGenre === 'ALL' || (t.genre || 'Y2K').toUpperCase() === activeGenre;
+      const matchText = t.title.toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q) || (t.genre || '').toLowerCase().includes(q);
+      return matchGenre && matchText;
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<p style="opacity:0.6; font-size:13px; text-align:center; margin-top:30px;">No CD-Rs yet. Click "+ ADD SONG" to burn MP3s from your device!</p>';
+      return;
+    }
+
+    filtered.forEach((track, idx) => {
+      const realIdx = userTracks.findIndex(x => x.id === track.id);
+      const row = document.createElement('div');
+      row.id = 'row_' + track.id;
+      row.className = 'track-row' + (realIdx === currentIndex ? ' playing' : '');
+      row.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        playTrack(realIdx);
+      };
+
+      const thumbHTML = track.discBlob && track.discType && track.discType.startsWith('image/')
+        ? `<img src="${URL.createObjectURL(track.discBlob)}" />`
+        : (track.discType && track.discType.startsWith('video/') ? '🎬' : '💿');
+
+      row.innerHTML = `
+        <span style="font-size:12px; opacity:0.7;">${idx + 1}</span>
+        <div class="mini-thumb">${thumbHTML}</div>
+        <div class="row-info">
+          <div class="row-title">${escapeHTML(track.title)}</div>
+          <div class="row-sub">${escapeHTML(track.artist || 'Unknown Artist')}</div>
+        </div>
+        <span class="genre-badge">${escapeHTML(track.genre || 'Y2K')}</span>
+        <div class="row-actions">
+          <button title="Edit CD-R" onclick="openSongModal('${track.id}')">✏️</button>
+          <button title="Shred CD-R" onclick="shredSong('${track.id}')">💿✂️</button>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function openSongModal(editId = '') {
+    document.getElementById('editSongId').value = editId;
+    document.getElementById('songAudioFile').value = '';
+    document.getElementById('songDiscFile').value = '';
+
+    if (editId) {
+      const t = userTracks.find(x => x.id === editId);
+      document.getElementById('songModalTitle').textContent = 'Edit CD-R';
+      document.getElementById('songTitleInput').value = t.title;
+      document.getElementById('songArtistInput').value = t.artist || '';
+      document.getElementById('songGenreInput').value = t.genre || 'Y2K';
+    } else {
+      document.getElementById('songModalTitle').textContent = 'Burn CD-R to Bling Babe';
+      document.getElementById('songTitleInput').value = '';
+      document.getElementById('songArtistInput').value = '';
+      document.getElementById('songGenreInput').value = 'Y2K';
+    }
+    document.getElementById('songModal').classList.add('open');
+  }
+
+  async function saveSong() {
+    const editId = document.getElementById('editSongId').value;
+    const audioFile = document.getElementById('songAudioFile').files[0];
+    const discFile = document.getElementById('songDiscFile').files[0];
+    let title = document.getElementById('songTitleInput').value.trim();
+    const artist = document.getElementById('songArtistInput').value.trim() || 'Bling Babe Artist';
+    const genre = document.getElementById('songGenreInput').value.trim() || 'Y2K';
+
+    if (!editId && !audioFile) return alert('Please choose an audio file from your device.');
+
+    let existing = editId ? userTracks.find(x => x.id === editId) : null;
+    if (!title) title = audioFile ? audioFile.name.replace(/\.[^/.]+$/, '') : existing.title;
+
+    const record = {
+      id: editId || ('track_' + Date.now()),
+      username: currentUser,
+      title,
+      artist,
+      genre,
+      audioBlob: audioFile || existing.audioBlob,
+      discBlob: discFile || (existing ? existing.discBlob : null),
+      discType: discFile ? discFile.type : (existing ? existing.discType : '')
+    };
+
+    await dbPut('songs', record);
+    closeModal('songModal');
+    await loadUserTracks();
+    if (currentIndex === -1) playTrack(0);
+    else if (existing && userTracks[currentIndex]?.id === record.id) playTrack(currentIndex);
+  }
+
+  async function shredSong(id) {
+    if (!confirm('Shred this CD-R permanently?')) return;
+    const row = document.getElementById('row_' + id);
+    if (row) row.classList.add('shredding');
+
+    const wasPlaying = userTracks[currentIndex]?.id === id;
+    setTimeout(async () => {
+      await dbDelete('songs', id);
+      if (wasPlaying) {
+        audio.pause();
+        audio.src = '';
+        currentIndex = -1;
+        document.getElementById('currentTitle').textContent = 'CD-R Shredded ✂️';
+        document.getElementById('currentArtist').textContent = 'Select another track';
+        document.getElementById('playPauseBtn').textContent = '▶';
+        discContainer.innerHTML = '<span style="font-size:44px;">💿</span>';
+      }
+      await loadUserTracks();
+    }, 620);
+  }
+
+  // Audio & Stationary Muted Disc Video Playback
+  function playTrack(idx) {
+    if (idx < 0 || idx >= userTracks.length) return;
+    currentIndex = idx;
+    const track = userTracks[idx];
+
+    if (activeAudioURL) URL.revokeObjectURL(activeAudioURL);
+    if (activeDiscURL) URL.revokeObjectURL(activeDiscURL);
+
+    activeAudioURL = URL.createObjectURL(track.audioBlob);
+    audio.src = activeAudioURL;
+    audio.play();
+
+    document.getElementById('currentTitle').textContent = track.title;
+    document.getElementById('currentArtist').textContent = track.artist;
+    document.getElementById('playPauseBtn').textContent = '⏸';
+
+    // Render Stationary Disc Media (Strictly Muted Video, GIF, or Image)
+    discContainer.innerHTML = '';
+    if (track.discBlob) {
+      activeDiscURL = URL.createObjectURL(track.discBlob);
+      if (track.discType && track.discType.startsWith('video/')) {
+        const vid = document.createElement('video');
+        vid.src = activeDiscURL;
+        vid.muted = true;
+        vid.defaultMuted = true;
+        vid.volume = 0;
+        vid.loop = true;
+        vid.autoplay = true;
+        vid.playsInline = true;
+        discContainer.appendChild(vid);
+        vid.play().catch(() => {});
+      } else {
+        const img = document.createElement('img');
+        img.src = activeDiscURL;
+        discContainer.appendChild(img);
+      }
+    } else {
+      discContainer.innerHTML = '<span style="font-size:48px;">💿</span>';
+    }
+
+    renderTracks();
+  }
+
+  function togglePlay() {
+    if (!audio.src && userTracks.length > 0) return playTrack(0);
+    if (audio.paused) {
+      audio.play();
+      document.getElementById('playPauseBtn').textContent = '⏸';
+      const v = discContainer.querySelector('video');
+      if (v) v.play().catch(() => {});
+    } else {
+      audio.pause();
+      document.getElementById('playPauseBtn').textContent = '▶';
+      const v = discContainer.querySelector('video');
+      if (v) v.pause();
+    }
+  }
+
+  function nextTrack() {
+    if (userTracks.length === 0) return;
+    if (isShuffle) return playTrack(Math.floor(Math.random() * userTracks.length));
+    playTrack((currentIndex + 1) % userTracks.length);
+  }
+
+  function prevTrack() {
+    if (userTracks.length === 0) return;
+    playTrack((currentIndex - 1 + userTracks.length) % userTracks.length);
+  }
+
+  function toggleShuffle() {
+    isShuffle = !isShuffle;
+    document.getElementById('shuffleBtn').classList.toggle('active', isShuffle);
+  }
+
+  function toggleRepeat() {
+    isRepeat = !isRepeat;
+    document.getElementById('repeatBtn').classList.toggle('active', isRepeat);
+  }
+
+  audio.addEventListener('ended', () => {
+    if (isRepeat) {
+      audio.currentTime = 0;
+      audio.play();
+    } else {
+      nextTrack();
+    }
+  });
+
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    document.getElementById('seekBar').value = (audio.currentTime / audio.duration) * 100;
+    document.getElementById('timeCurrent').textContent = fmtTime(audio.currentTime);
+    document.getElementById('timeTotal').textContent = fmtTime(audio.duration);
+  });
+
+  document.getElementById('seekBar').addEventListener('input', (e) => {
+    if (!audio.duration) return;
+    audio.currentTime = (e.target.value / 100) * audio.duration;
+  });
+
+  document.getElementById('volBar').addEventListener('input', (e) => {
+    audio.volume = e.target.value;
+  });
+
+  function fmtTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  // Y2K Draggable Sticker Deck
+  const Y2K_EMOJIS = ['🦋', '✨', '💖', '📱', '💿', '⭐', '💋', '🎧', '🎀', '🍒'];
+
+  function openStickerModal() {
+    const grid = document.getElementById('builtInStickers');
+    grid.innerHTML = '';
+    Y2K_EMOJIS.forEach(em => {
+      const btn = document.createElement('button');
+      btn.className = 'sticker-pick';
+      btn.textContent = em;
+      btn.onclick = () => addEmojiSticker(em);
+      grid.appendChild(btn);
+    });
+    document.getElementById('stickerModal').classList.add('open');
+  }
+
+  async function addEmojiSticker(emoji) {
+    const item = {
+      id: 'stk_' + Date.now(),
+      username: currentUser,
+      kind: 'emoji',
+      value: emoji,
+      x: 40 + Math.random() * 140,
+      y: 60 + Math.random() * 140
+    };
+    await dbPut('stickers', item);
+    await renderStickers();
+  }
+
+  async function addCustomSticker(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const item = {
+      id: 'stk_' + Date.now(),
+      username: currentUser,
+      kind: 'image',
+      blob: file,
+      x: 60,
+      y: 80
+    };
+    await dbPut('stickers', item);
+    e.target.value = '';
+    await renderStickers();
+  }
+
+  async function clearAllStickers() {
+    const all = await dbGetAll('stickers');
+    for (const s of all.filter(x => x.username === currentUser)) {
+      await dbDelete('stickers', s.id);
+    }
+    await renderStickers();
+  }
+
+  async function renderStickers() {
+    const layer = document.getElementById('stickerLayer');
+    layer.innerHTML = '';
+    const all = await dbGetAll('stickers');
+    const mine = all.filter(s => s.username === currentUser);
+
+    mine.forEach(stk => {
+      const el = document.createElement('div');
+      el.className = 'placed-sticker';
+      el.style.left = stk.x + 'px';
+      el.style.top = stk.y + 'px';
+
+      if (stk.kind === 'image' && stk.blob) {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(stk.blob);
+        el.appendChild(img);
+      } else {
+        const span = document.createElement('span');
+        span.className = 'emoji-sticker';
+        span.textContent = stk.value;
+        el.appendChild(span);
+      }
+
+      const del = document.createElement('button');
+      del.className = 'sticker-del';
+      del.textContent = '×';
+      del.onclick = async (ev) => {
+        ev.stopPropagation();
+        await dbDelete('stickers', stk.id);
+        await renderStickers();
+      };
+      el.appendChild(del);
+
+      makeDraggable(el, stk);
+      layer.appendChild(el);
+    });
+  }
+
+  function makeDraggable(el, stkData) {
+    let dragging = false, startX = 0, startY = 0, origX = stkData.x, origY = stkData.y;
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.target.classList.contains('sticker-del')) return;
+      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = stkData.x;
+      origY = stkData.y;
+      el.setPointerCapture(e.pointerId);
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      stkData.x = Math.max(0, origX + (e.clientX - startX));
+      stkData.y = Math.max(0, origY + (e.clientY - startY));
+      el.style.left = stkData.x + 'px';
+      el.style.top = stkData.y + 'px';
+    });
+
+    el.addEventListener('pointerup', async () => {
+      if (!dragging) return;
+      dragging = false;
+      await dbPut('stickers', stkData);
+    });
+  }
+
+  // Skin Customization
+  async function openSkinModal() {
+    const skin = (await dbGet('skins', currentUser)) || {};
+    document.getElementById('skinWindowTitle').value = skin.windowTitle || 'BLING_BABE.EXE — Offline Y2K MP3 Player';
+    document.getElementById('skinHeaderLabel').value = skin.headerLabel || 'NOW PLAYING';
+    document.getElementById('skinAwayMsg').value = skin.awayMsg || '💬 Away: vibing offline in my bling era ✨';
+    document.getElementById('skinCrateTitle').value = skin.crateTitle || 'BLING BABE CRATE';
+    document.getElementById('skinAccentColor').value = skin.accent || '#ff2a9d';
+    document.getElementById('skinBgFile').value = '';
+    document.getElementById('skinCardFile').value = '';
+    document.getElementById('skinModal').classList.add('open');
+  }
+
+  async function saveSkin() {
+    const prev = (await dbGet('skins', currentUser)) || {};
+    const bgFile = document.getElementById('skinBgFile').files[0];
+    const cardFile = document.getElementById('skinCardFile').files[0];
+
+    const skin = {
+      username: currentUser,
+      windowTitle: document.getElementById('skinWindowTitle').value.trim() || 'BLING_BABE.EXE',
+      headerLabel: document.getElementById('skinHeaderLabel').value.trim() || 'NOW PLAYING',
+      awayMsg: document.getElementById('skinAwayMsg').value.trim() || '',
+      crateTitle: document.getElementById('skinCrateTitle').value.trim() || 'BLING BABE CRATE',
+      accent: document.getElementById('skinAccentColor').value,
+      bgBlob: bgFile || prev.bgBlob || null,
+      cardBlob: cardFile || prev.cardBlob || null
+    };
+
+    await dbPut('skins', skin);
+    await applySavedSkin();
+    closeModal('skinModal');
+  }
+
+  async function resetSkinMedia() {
+    const prev = (await dbGet('skins', currentUser)) || { username: currentUser };
+    prev.bgBlob = null;
+    prev.cardBlob = null;
+    await dbPut('skins', prev);
+    await applySavedSkin();
+    closeModal('skinModal');
+  }
+
+  async function applySavedSkin() {
+    const skin = (await dbGet('skins', currentUser)) || {};
+    document.getElementById('topWindowTitle').textContent = skin.windowTitle || 'BLING_BABE.EXE — Offline Y2K MP3 Player';
+    document.getElementById('playerHeaderLabel').textContent = skin.headerLabel || 'NOW PLAYING';
+    document.getElementById('awayMessageDisplay').textContent = skin.awayMsg || '💬 Away: vibing offline in my bling era ✨';
+    document.getElementById('crateHeading').textContent = skin.crateTitle || 'BLING BABE CRATE';
+    document.documentElement.style.setProperty('--accent', skin.accent || '#ff2a9d');
+
+    if (skin.bgBlob) {
+      document.body.style.backgroundImage = `url(${URL.createObjectURL(skin.bgBlob)})`;
+    } else {
+      document.body.style.backgroundImage = 'radial-gradient(circle at top left, #2a184a, #0e0b1a 60%, #1d1035)';
+    }
+
+    const pCard = document.getElementById('playerCard');
+    if (skin.cardBlob) {
+      pCard.style.backgroundImage = `url(${URL.createObjectURL(skin.cardBlob)})`;
+    } else {
+      pCard.style.backgroundImage = 'var(--card-bg)';
+    }
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function escapeHTML(str) {
+    return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  // Boot
+  (async function start() {
+    await initDB();
+    renderSavedProfiles();
+    const savedSession = localStorage.getItem('bb_session');
+    if (savedSession && getAccounts()[savedSession]) {
+      await loadUserSession(savedSession);
+    }
+  })();
+</script>
+</body>
+</html>
